@@ -40,6 +40,10 @@
     var db = null;
     try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
     if (!db) db = seed();
+    // 공개 데모 계정(demo / 1234). 기존 방문자에게도 추가한다
+    if (!db.users.some(function (u) { return u.id === 'demo'; })) {
+        db.users.push({ id: 'demo', name: '데모 관리자', pw: '88bf6316a604b0e00e239641f1e554ac86271ec4be44757ac87edb4269e0c331' });
+    }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
 
     // 비밀번호는 원문 대신 해시로만 저장

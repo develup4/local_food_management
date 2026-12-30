@@ -8,7 +8,7 @@
         <link rel="stylesheet" type="text/css" href="./css/css.css">
         <script type="text/javascript" src="js/vendor/jquery-1.11.1.min.js"></script>
         <script src="js/vendor/angular-1.2.27.min.js"></script>
-        <script src="js/local-server.js"></script>
+        <script src="js/local-server.js?v=2"></script>
         <script>
             // socket.io 모듈 생성
             var app = angular.module('login', []);
@@ -38,9 +38,10 @@
 
             // Controller
             function loginController($scope, socket) {
+                // 데모 계정을 미리 채워 둔다
                 $scope.loginInfo = {
-                    id: "",
-                    pw: ""
+                    id: "demo",
+                    pw: "1234"
                 }
 
                 $scope.registInfo = {
@@ -151,49 +152,31 @@
                 }
             }
         </script>
+        <style>
+            .localfood-bg-image-1 { min-height: 100vh; margin: 0; padding: 0 20px 40px; background-position: center; }
+            .login-title { margin: 0 auto; padding-top: 12vh; font-size: 40px; line-height: 1.35; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+            .login-form { width: 100%; max-width: 360px; margin: 32px auto 0; }
+            .login-form .form-control { width: 100%; margin-bottom: 8px; }
+            .login-submit { background-color: #00d2ff; border-color: #00bae2; font-weight: bold; }
+            .login-demo { margin: 12px 0 20px; padding: 8px; border-radius: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 15px; text-align: center; }
+            .login-join { display: flex; gap: 8px; }
+            .login-join .btn-img { flex: 1; background: none; }
+            .login-join img { display: block; width: 100%; }
+            @media (max-width: 480px) { .localfood-modal-width { width: auto; } }
+        </style>
     </head>
     <body class="localfood-bg-image-1" ng-controller="loginController">
-        <h1 class="margin-bottom-15"><p><span>로컬 푸드</span></p>
-        <span>재고 관리 시스템</span></h1>
+        <h1 class="login-title">로컬 푸드<br>재고 관리 시스템</h1>
 
-        <form class="form-horizontal" role="form">
-        <div class="localfood-form-group-login">
-        <div class="localfood-form-group-btn-login">
-           <div class="col-lg-offset-2">
-             <button ng-click="Login($event)" class="btn btn-info btn-lg btn-login">
-                로그인
-             </button>
-               <span><a href="table.html"><img src="imgs/gara.PNG"></br></a></span>
-           </div>
-        </div>
-            <span class="login-input">
-            <input ng-model="loginInfo.id" class="form-control input-lg" id="inputEmail1" placeholder="아이디" />
-            </span>
-
-            <span class="login-input">
-              <input type="password" ng-model="loginInfo.pw" class="form-control input-lg" id="inputPassword1" placeholder="비밀번호">
-            </span>
-
-            <!--
-            <span class="col-lg-9 bottom-space">
-              <div class="checkbox">
-                <label>
-                  <input type="checkbox"> 로그인 상태 유지
-                </label>
-              </div>
-            </span>
-            -->
-
-        </div>
-        <div class="center">
-                    <!-- Button trigger modal -->
-                    <button type="button" data-toggle="modal" data-target="#join1" class="btn-img">
-                      <img src="imgs/btn_join1.png" />
-                    </button>
-        <button type="button" onclick="location.href='supplier_reg.html'" class="btn-img">
-                      <img src="imgs/btn_join2.png" />
-                    </button>
-        </div>
+        <form class="login-form" role="form">
+            <input ng-model="loginInfo.id" class="form-control input-lg" id="inputEmail1" placeholder="아이디" autocapitalize="off" autocomplete="username" />
+            <input type="password" ng-model="loginInfo.pw" class="form-control input-lg" id="inputPassword1" placeholder="비밀번호" autocomplete="current-password" />
+            <button ng-click="Login($event)" class="btn btn-info btn-lg btn-block login-submit">로그인</button>
+            <p class="login-demo">데모 계정 &nbsp;아이디 <b>demo</b> / 비밀번호 <b>1234</b></p>
+            <div class="login-join">
+                <button type="button" data-toggle="modal" data-target="#join1" class="btn-img"><img src="imgs/btn_join1.png" alt="매장관리자 가입" /></button>
+                <button type="button" onclick="location.href='supplier_reg.html'" class="btn-img"><img src="imgs/btn_join2.png" alt="공급자 가입" /></button>
+            </div>
         </form>
         <div class="modal fade" id="join1" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
           <div class="modal-dialog localfood-modal-width">
