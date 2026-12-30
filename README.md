@@ -69,6 +69,7 @@
 ## 디렉토리 구조
 
 ```
+original/           2026-12-29까지의 원본 그대로 (고치지 않음, 아래 "원본 보관" 참고)
 ├── v2/                  지금 버전
 │   └── src/
 │       ├── app/         화면
@@ -93,6 +94,9 @@ cd ..
 ```
 
 v1은 빌드가 필요 없습니다. `v1/` 폴더에서 `python3 -m http.server`를 실행하고 http://localhost:8000 을 여세요.
+
+## 원본 보관
+[`original/`](original)은 2026년 12월 29일까지 손으로 작성한 코드와 README를 한 글자도 바꾸지 않고 보관한 곳입니다. 원래 README는 [`original/README.md`](original/README.md)에 있고, 원본의 마지막 커밋은 `d58462e`입니다. 이 폴더가 조금이라도 바뀌면 `Protect original` 검사(`.github/workflows/protect-original.yml`)가 실패하고, `CODEOWNERS`로 저장소 주인의 리뷰가 필요하게 해 두었습니다. 새로 고칠 것은 바깥 폴더에 만드세요.
 
 ## License
 GPL license
