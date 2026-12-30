@@ -1,0 +1,165 @@
+<html lang="ko" xmlns="http://www.w3.org/1999/xhtml" ng-app="supplierView">
+<script type="text/javascript" src="js/vendor/jquery-1.11.1.min.js"></script>
+<head>
+<title>로컬푸드 재고관리시스템</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=1200">
+<!-- 부트스트랩 -->
+<link href="./css/bootstrap.min.css" rel="stylesheet" media="screen">
+<link rel="stylesheet" type="text/css" href="./css/css.css">
+    <script src="js/vendor/angular-1.2.27.min.js"></script>
+    <script src="js/local-server.js"></script>
+</head>
+<body ng-controller="supplierViewController">
+<!-- Bootstrap core JavaScript
+================================================== -->
+<script src="js/bootstrap.js"></script>
+<script type="text/javascript">
+  $(document).ready(function(){
+	  $("#m2").show();
+	  $("#arrow2").show();
+	  $("#menu1").mouseover(function(){
+		   $("#m1").show();
+		   $("#m2").hide();
+		   $("#arrow1").show();
+		   $("#arrow2").hide();
+		   $("#arrow3").hide();
+	  });
+	  $("#menu2").mouseover(function(){
+		   $("#m2").show();
+		   $("#m1").hide();
+		   $("#arrow2").show();
+		   $("#arrow1").hide();
+		   $("#arrow3").hide();
+	  });
+	  $("#menu3").mouseover(function(){
+		   $("#arrow3").show();
+		   $("#arrow1").hide();
+		   $("#arrow2").hide();
+	  });
+  });
+      // socket.io 모듈 생성
+      var app = angular.module('supplierView', []);
+      app.factory('socket', function($rootScope) {
+          var socket = io.connect();
+          return {
+              on: function(eventName , callback) {
+                  socket.on(eventName, function() {
+                      var args = arguments;
+                      $rootScope.$apply(function() {
+                          callback.apply(socket, args);
+                      });
+                  });
+              },
+              emit: function(eventName, data, callback) {
+                  socket.emit(eventName, data, function() {
+                      var args = arguments;
+                      $rootScope.$apply(function() {
+                          if (callback) {
+                              callback.apply(socket, args);
+                          }
+                      });
+                  })
+              }
+          };
+      });
+
+      // Controller
+      function supplierViewController($scope, socket) {
+                setupHeader($scope, socket);
+          socket.on('ResponseSuppliersList', function(data) {
+              $scope.suppliers = data;
+          });
+          socket.emit('RequestSuppliersList');
+      }
+
+</script>
+<div id="wrap">
+	<div class="localfood-header">
+    	<div class="localfood-header-top">
+        	<div class="localfood-header-user">
+            	<ul>
+                <li>매장관리자</li>
+                <li>공급자</li>
+                </ul>
+            </div>
+        </div>
+       
+        <div class="localfood-header-bottom">
+            <div class="localfood-header-title">
+                    로컬푸드 재고관리 시스템
+            </div>
+            <div class="localfood-header-gnb">
+                    <ul>
+                    <li id="menu1"><a href="#">상품관리</a>
+                    <div class="arrow-up" id="arrow1" hidden></div></li>
+                    <li id="menu2"><a href="#" id="menu2">공급자관리</a> <div class="arrow-up" id="arrow2" hidden></div></li>
+                    <li id="menu3"><a href="table.html">매대관리</a> <div class="arrow-up" id="arrow3" hidden></div></li>
+                    </ul>
+            </div>
+          
+
+         <ul class="navbar-nav navbar-right localfood-header-iconM">
+            <li>  
+
+              <a href="#" id="drop2" role="button" class="dropdown-toggle" data-toggle="dropdown"><span class="glyphicon glyphicon-bell"><span class="badge pull-right localfood_badge">{{ alarms.length }}</span></span></a>
+              <ul class="dropdown-menu btn-none localfood_alarm localfood_rightpop" role="menu" aria-labelledby="drop2">
+                <li class="localfood_alarm_title">
+                입고알림</li>
+                  <li class="localfood_alarm_contents" ng-repeat="alarm in alarms">
+                      <span class="bold">{{ alarm.Supplier_Nm }}</span>로부터 <span class="bold">{{ alarm.Item_Nm }}</span> 상품이 입고대기 중 입니다. </br> <span class="date">{{ alarm.Date_ }}</span><span class="quantity">물량 : <span class="colored">{{ alarm.Supply }}</span></span><button type="button" ng-click="ConfirmInput(alarm.id)" class="localfood_alarm_btn">확인</button>
+                  </li>
+              </ul>
+
+			</li>
+            <li>
+              <a href="#" id="drop3" role="button" class="dropdown-toggle" data-toggle="dropdown"><span class="glyphicon glyphicon-user"></span></a>  
+             
+              <ul class="dropdown-menu btn-none localfood_rightpop" role="menu" aria-labelledby="drop3">
+                  <li class="localfood_myinfo">이름 : {{ user.name }}</br>id : {{ user.id }}</li>
+                <li class="localfood_myinfo localfood_btnarea">            <button type="button" ng-click="Logout()" class="btn btn-default inside-btn myinfo">로그아웃</button></li>
+              </ul>
+              
+            </li>
+          </ul>
+
+    
+    </div>
+</div>
+
+<div class="localfood_menu" id="m1" hidden>
+<span><a href="product_reg.html"><img src="imgs/m11.jpg"></br>상품등록</a></span>
+<span><a href="product_view.html"><img src="imgs/m12.jpg"></br>상품조회</a></span>
+<span><a href="input_list.html"><img src="imgs/m13.jpg"></br>입고조회</a></span>
+</div>
+<div class="localfood_menu" id="m2" hidden>
+<span><a href="supplier_reg.html"><img src="imgs/m21.jpg"></br>공급자등록</a></span>
+<span><a href="supplier_view.html"><img src="imgs/m22.jpg"></br>공급자조회</a></span>
+</div>
+
+<!--**********************header end************************ -->
+
+<div class="localfood_container_title">
+	<h2>공급자조회</h2>
+</div>
+<div class = "localfood_container">
+	<table class="table table-hover">
+    <thead>
+        <tr><th>No.</th><th>공급자 ID</th><th>이름</th><th>휴대전화번호</th><th>전화번호</th><th>팩스번호</th><th>주소</th></tr>
+    </thead>
+    <tbody>
+        <tr ng-repeat="s in suppliers">
+            <td>{{ $index + 1 }}</td>
+            <td>{{ s.id }}</td>
+            <td>{{ s.name }}</td>
+            <td>{{ s.mobilephone }}</td>
+            <td>{{ s.telephone }}</td>
+            <td>{{ s.fax }}</td>
+            <td>{{ s.address1 }} {{ s.address2 }}</td>
+        </tr>
+    </tbody>
+    </table>
+
+</div>
+</body>
+</html>

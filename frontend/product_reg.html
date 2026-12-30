@@ -1,14 +1,14 @@
-<html xmlns="http://www.w3.org/1999/xhtml" ng-app="productRegist">
+<html lang="ko" xmlns="http://www.w3.org/1999/xhtml" ng-app="productRegist">
     <head>
         <title>로컬푸드 재고관리시스템</title>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=1200">
         <!-- 부트스트랩 -->
         <link href="./css/bootstrap.min.css" rel="stylesheet" media="screen">
         <link rel="stylesheet" type="text/css" href="./css/css.css">
-        <script type="text/javascript" src="http://code.jquery.com/jquery-latest.js"></script>
-        <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.2.27/angular.min.js"></script>
-        <script src="http://54.64.220.92:8000/socket.io/socket.io.js"></script>
+        <script type="text/javascript" src="js/vendor/jquery-1.11.1.min.js"></script>
+        <script src="js/vendor/angular-1.2.27.min.js"></script>
+        <script src="js/local-server.js"></script>
         <script src="js/bootstrap.js"></script>
         <script type="text/javascript">
             $(document).ready(function(){
@@ -38,7 +38,7 @@
             // socket.io 모듈 생성
             var app = angular.module('productRegist', []);
             app.factory('socket', function($rootScope) {
-                var socket = io .connect('http://54.64.220.92:8000');
+                var socket = io.connect();
                 return {
                     on: function(eventName , callback) {
                         socket.on(eventName, function() {
@@ -63,12 +63,7 @@
 
             // Controller
             function productRegistController($scope, socket) {
-                // 알람 처리(공통)
-                socket.on('ResponseAlarms', function(data) {
-                    //var alarms = JSON.parse(data);
-                    $scope.alarms = data;
-                });
-                socket.emit('RequestAlarm');
+                setupHeader($scope, socket);
 
                 $scope.bigCategory = {
                     index: 0,
@@ -97,7 +92,25 @@
                     $scope.middleCategory.index = index;
                 }
 
+                socket.on('ProductRegistResult', function(result) {
+                    if (result == "success") {
+                        alert("상품이 등록되었습니다.");
+                        window.location.href = "product_view.html";
+                    }
+                    else alert("존재하지 않는 공급자 ID입니다.");
+                });
+                socket.on('ResponseSuppliersList', function(list) {
+                    alert("등록된 공급자\n\n" + list.map(function(s) { return s.id + " : " + s.name; }).join("\n"));
+                });
+                $scope.SupplierSearch = function() {
+                    socket.emit('RequestSuppliersList');
+                }
+
                 $scope.ProductReg = function($event) {
+                    if (!$scope.supplierID || !$scope.itemName) {
+                        alert("빈 항목이 있습니다.");
+                        return;
+                    }
                     socket.emit('RequestProductRegist',
                             {
                                 supplier: $scope.supplierID,
@@ -147,7 +160,7 @@
                             <li id="menu1"><a href="#">상품관리</a>
                             <div class="arrow-up" id="arrow1" hidden></div></li>
                             <li id="menu2"><a href="#" id="menu2">공급자관리</a> <div class="arrow-up" id="arrow2" hidden></div></li>
-                            <li id="menu3"><a href="table.html" target="container">매대관리</a> <div class="arrow-up" id="arrow3" hidden></div></li>
+                            <li id="menu3"><a href="table.html">매대관리</a> <div class="arrow-up" id="arrow3" hidden></div></li>
                             </ul>
                     </div>
 
@@ -160,7 +173,7 @@
                         <li class="localfood_alarm_title">
                         입고알림</li>
                           <li class="localfood_alarm_contents" ng-repeat="alarm in alarms">
-                              <span class="bold">{{ alarm.Supplier_Nm }}</span>로부터 <span class="bold">{{ alarm.Item_Nm }}</span> 상품이 입고대기 중 입니다. </br> <span class="date">{{ alarm.Date_ }}</span><span class="quantity">물량 : <span class="colored">{{ alarm.Supply }}</span></span><button type="button" class="localfood_alarm_btn">확인</button>
+                              <span class="bold">{{ alarm.Supplier_Nm }}</span>로부터 <span class="bold">{{ alarm.Item_Nm }}</span> 상품이 입고대기 중 입니다. </br> <span class="date">{{ alarm.Date_ }}</span><span class="quantity">물량 : <span class="colored">{{ alarm.Supply }}</span></span><button type="button" ng-click="ConfirmInput(alarm.id)" class="localfood_alarm_btn">확인</button>
                           </li>
                       </ul>
 
@@ -169,8 +182,8 @@
                       <a href="#" id="drop3" role="button" class="dropdown-toggle" data-toggle="dropdown"><span class="glyphicon glyphicon-user"></span></a>
 
                       <ul class="dropdown-menu btn-none localfood_rightpop" role="menu" aria-labelledby="drop3">
-                        <li class="localfood_myinfo">이름 : 김성후</br>id : develup4</li>
-                        <li class="localfood_myinfo localfood_btnarea">            <button type="button" class="btn btn-default inside-btn myinfo">로그아웃</button></li>
+                        <li class="localfood_myinfo">이름 : {{ user.name }}</br>id : {{ user.id }}</li>
+                        <li class="localfood_myinfo localfood_btnarea">            <button type="button" ng-click="Logout()" class="btn btn-default inside-btn myinfo">로그아웃</button></li>
                       </ul>
 
                     </li>
@@ -200,18 +213,14 @@
               <div class="form-group">
                 <div class = "have-btn">
                     <input ng-model="supplierID" class="form-control input-lg bottom-space" placeholder="공급자 ID" />
-                    <button type="button" class="btn btn-default inside inside-btn" data-dismiss="modal">조회</button>
+                    <button type="button" class="btn btn-default inside inside-btn" ng-click="SupplierSearch()">조회</button>
                 </div>
               </div>
                 <div class="form-group">
-                    <select class="form-control input-lg">
-                        <option ng-repeat="category in bigCategory.array" ng-click="BigCategoryChange($index)">{{ category.name }}</option>
-                    </select>
+                    <select class="form-control input-lg" ng-model="bigCategory.index" ng-change="BigCategoryChange(bigCategory.index)" ng-options="bigCategory.array.indexOf(c) as c.name for c in bigCategory.array"></select>
                 </div>
                 <div class="form-group">
-                    <select class="form-control input-lg">
-                        <option ng-repeat="category in middleCategory.array" ng-click="MiddleCategoryChange($index)">{{ category.name }}</option>
-                    </select>
+                    <select class="form-control input-lg" ng-model="middleCategory.index" ng-change="MiddleCategoryChange(middleCategory.index)" ng-options="middleCategory.array.indexOf(c) as c.name for c in middleCategory.array"></select>
                 </div>
               <div class="form-group">
                 <input ng-model="itemName" class="form-control input-lg bottom-space" placeholder="상품명" />

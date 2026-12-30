@@ -1,21 +1,20 @@
-<html xmlns="http://www.w3.org/1999/xhtml" ng-app="table">
-<script type="text/javascript" src="http://code.jquery.com/jquery-latest.js"></script>
+<html lang="ko" xmlns="http://www.w3.org/1999/xhtml" ng-app="table">
     <head>
         <title>로컬푸드 재고관리시스템</title>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=1200">
 		<link rel="stylesheet" type="text/css" href="./css/css.css">
-        <link rel="stylesheet" href="http://code.jquery.com/ui/1.11.2/themes/smoothness/jquery-ui.css">
+        <link rel="stylesheet" href="css/vendor/jquery-ui.min.css">
         <link rel="stylesheet" type="text/css" href="css/css.css">
         <link rel="stylesheet" type="text/css" href="css/rzslider.min.css">
         <link href="css/bootstrap.min.css" rel="stylesheet" media="screen">
-        <script src="http://code.jquery.com/jquery-1.10.2.js"></script>
-        <script src="http://code.jquery.com/ui/1.11.2/jquery-ui.js"></script>
-        <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.2.27/angular.min.js"></script>
+        <script src="js/vendor/jquery-1.11.1.min.js"></script>
+        <script src="js/vendor/jquery-ui.min.js"></script>
+        <script src="js/vendor/angular-1.2.27.min.js"></script>
         <script src="js/ui-bootstrap-tpls-0.12.0.min.js"></script>
         <script src="js/angular-dragdrop.min.js"></script>
         <script src="js/rzslider.min.js"></script>
-        <script src="http://54.64.220.92:8000/socket.io/socket.io.js"></script>
+        <script src="js/local-server.js"></script>
         <style>
             #tableContainer { float: left; width: 72%; min-height: 50em; }
             #itemContainer { float: right; width: 26%; min-height: 50em; padding: 1%; }
@@ -46,7 +45,7 @@
 
             // socket.io 세팅
             app.factory('socket', function($rootScope) {
-                var socket = io .connect('http://54.64.220.92:8000');
+                var socket = io.connect();
                 return {
                     on: function(eventName , callback) {
                         socket.on(eventName, function() {
@@ -72,12 +71,7 @@
             // 매대 전체 컨트롤러 함수
             function tablesController($scope, socket) {
 
-                // 알람 처리(공통)
-                socket.on('ResponseAlarms', function(data) {
-                    //var alarms = JSON.parse(data);
-                    $scope.alarms = data;
-                });
-                socket.emit('RequestAlarm');
+                setupHeader($scope, socket);
 
                 // 저울 설정값 세팅
                 $scope.scaleSetting = {
@@ -119,7 +113,16 @@
                 socket.emit('RequestTablesInfo');
                 socket.on('ResponseTablesInfo', function(data) {
                     $scope.scaleCount = 0;
-                    for (var i = 0; i < data.length; i++) {
+                    if (data.length && data[0].scales) {
+                        // 저장된 매대 복원
+                        $scope.tables = data;
+                        data.forEach(function(t) {
+                            t.scales.forEach(function(s) {
+                                $scope.scaleCount = Math.max($scope.scaleCount, parseInt(s.code, 10) + 1);
+                            });
+                        });
+                    }
+                    else for (var i = 0; i < data.length; i++) {
                         var temp = {
                             name: "매대0000" + i,
                             scales: []
@@ -128,7 +131,7 @@
                             temp.scales.push({
                                 code: "0000" + $scope.scaleCount++,
                                 itemName: "",
-                                supplier: "asdf",
+                                supplier: "",
                                 state: $scope.scaleSetting.state.normal,
                                 left: Math.ceil(Math.random() * 100),
                                 safeStock: 40,
@@ -138,6 +141,11 @@
                         }
                         $scope.tables.push(temp);
                     }
+
+                    // 이후 변경 내용은 자동 저장
+                    $scope.$watch('tables', function(tables) {
+                        socket.emit('SaveTables', JSON.parse(angular.toJson(tables)));
+                    }, true);
                 });
 /*
                 socket.on('ResponseScalesInfo', function(data) {
@@ -157,8 +165,12 @@
                         temp.scales.push({
                             code: "0000" + $scope.scaleCount++,
                             itemName: "",
+                            supplier: "",
                             state: $scope.scaleSetting.state.normal,
-                            left: Math.ceil(Math.random() * 100)
+                            left: Math.ceil(Math.random() * 100),
+                            safeStock: 40,
+                            fitStock: 70,
+                            isAlarm: false
                         });
                     }
                     $scope.tables.push(temp);
@@ -174,7 +186,7 @@
                 $scope.deleteTable = function ($event, index) {
                     $($event.currentTarget.parentElement).fadeOut(1000, "easeInOutQuint", function () {
                         // 로컬에서 제거(임시)
-                        $scope.tables.splice(index, 1);
+                        $scope.$apply(function () { $scope.tables.splice(index, 1); });
 
                         // 웹소켓으로 전송
 
@@ -246,13 +258,34 @@
                     }
                 }
 
+                $scope.placeItem = function (scale, item) {
+                    scale.state = $scope.scaleSetting.state.occupied;
+                    scale.itemName = item.name;
+                    scale.supplier = item.supplier;
+                    scale.safeStock = item.safeStock;
+                    scale.fitStock = item.fitStock;
+                }
+
+                // 터치 기기용: 저울을 선택한 뒤 상품을 누르면 배치
+                $scope.placeOnSelected = function (item) {
+                    var placed = false;
+                    $scope.tables.forEach(function (table) {
+                        table.scales.forEach(function (scale) {
+                            if (scale.state == $scope.scaleSetting.state.selected) {
+                                $scope.placeItem(scale, item);
+                                placed = true;
+                            }
+                        });
+                    });
+                    if (!placed) alert("먼저 매대에서 저울 칸을 선택하세요.");
+                }
+
                 $scope.dropCallback = function (event, ui, index) {
                     for (var i = 0; i < $scope.scaleSetting.count; i++) {
                         if ($scope.tables[index].scales[i].state == $scope.scaleSetting.state.selected
                                 || $scope.tables[index].scales[i].state == $scope.scaleSetting.state.dropOver)
                         {
-                            $scope.tables[index].scales[i].state = $scope.scaleSetting.state.occupied;
-                            $scope.tables[index].scales[i].itemName = event.toElement.textContent;
+                            $scope.placeItem($scope.tables[index].scales[i], ui.draggable.scope().item);
                         }
                     }
                 };
@@ -333,7 +366,11 @@
                 }
 
                 $scope.ItemInfoDelete = function() {
-                    // 변경된 값 웹소켓으로 전달
+                    // 저울에서 상품 내리기
+                    var scale = $scope.tables[$scope.accordion.itemInfo.tableIndex].scales[$scope.accordion.itemInfo.scaleIndex];
+                    scale.state = $scope.scaleSetting.state.normal;
+                    scale.itemName = "";
+                    scale.supplier = "";
 
                     $scope.accordion.itemList.open = true;
                     $scope.accordion.itemList.disable = false;
@@ -364,7 +401,7 @@
             }
         </script>
     </head>
-    <body>
+    <body ng-controller="tablesController">
 <!-- Bootstrap core JavaScript
 ================================================== -->
 <script src="js/bootstrap.js"></script>
@@ -408,7 +445,7 @@
                     <li id="menu1"><a href="product_reg.html">상품관리</a>
                     <div class="arrow-up" id="arrow1" hidden></div></li>
                     <li id="menu2"><a href="supplier_reg.html" id="menu2">공급자관리</a> <div class="arrow-up" id="arrow2" hidden></div></li>
-                    <li id="menu3"><a href="table.html" target="container">매대관리</a> <div class="arrow-up" id="arrow3" hidden></div></li>
+                    <li id="menu3"><a href="table.html">매대관리</a> <div class="arrow-up" id="arrow3" hidden></div></li>
                     </ul>
             </div>
           
@@ -421,7 +458,7 @@
                   <li class="localfood_alarm_title">
                       입고알림</li>
                   <li class="localfood_alarm_contents" ng-repeat="alarm in alarms">
-                      <span class="bold">{{ alarm.Supplier_Nm }}</span>로부터 <span class="bold">{{alarm.Item_Nm}} {{ $index }}번째 알람입니다</span> 상품이 입고대기 중 입니다. </br> <span class="date">{{ alarm.Date_ }}</span><span class="quantity">물량 : <span class="colored">{{ alarm.Supply }}</span></span><button type="button" class="localfood_alarm_btn">확인</button>
+                      <span class="bold">{{ alarm.Supplier_Nm }}</span>로부터 <span class="bold">{{ alarm.Item_Nm }}</span> 상품이 입고대기 중 입니다. </br> <span class="date">{{ alarm.Date_ }}</span><span class="quantity">물량 : <span class="colored">{{ alarm.Supply }}</span></span><button type="button" ng-click="ConfirmInput(alarm.id)" class="localfood_alarm_btn">확인</button>
                   </li>
               </ul>
 
@@ -430,8 +467,8 @@
               <a href="#" id="drop3" role="button" class="dropdown-toggle" data-toggle="dropdown"><span class="glyphicon glyphicon-user"></span></a>  
              
               <ul class="dropdown-menu btn-none localfood_rightpop" role="menu" aria-labelledby="drop3">
-				<li class="localfood_myinfo">이름 : 김성후</br>id : develup4</li>
-                <li class="localfood_myinfo localfood_btnarea">            <button type="button" class="btn btn-default inside-btn myinfo">로그아웃</button></li>
+				<li class="localfood_myinfo">이름 : {{ user.name }}</br>id : {{ user.id }}</li>
+                <li class="localfood_myinfo localfood_btnarea">            <button type="button" ng-click="Logout()" class="btn btn-default inside-btn myinfo">로그아웃</button></li>
               </ul>
               
             </li>
@@ -455,7 +492,7 @@
 
 
 <!--**********************header end************************ -->
-	<div ng-controller="tablesController" class="localfood_container2">
+	<div class="localfood_container2">
         <div id="tableContainer" class="localfood_table">
             <ul id="tableList">
               <li class="table" ng-repeat="table in tables">
@@ -494,7 +531,7 @@
                     </div>
                     <div class="localfood_item_list">
                         <ul>
-                            <li ng-repeat="item in items" class="draggable items2" data-drag="true" data-jqyoui-options="{revert: 'invalid', helper: 'clone'}" jqyoui-draggable="{animate: true}">{{ item.name }}</li>
+                            <li ng-repeat="item in items" ng-click="placeOnSelected(item)" class="draggable items2" data-drag="true" data-jqyoui-options="{revert: 'invalid', helper: 'clone'}" jqyoui-draggable="{animate: true}">{{ item.name }}</li>
                         </ul>
                     </div>
                 </accordion-group>

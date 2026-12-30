@@ -1,16 +1,16 @@
-<html xmlns="http://www.w3.org/1999/xhtml" ng-app="supplierRegist">
-<script type="text/javascript" src="http://code.jquery.com/jquery-latest.js"></script>
+<html lang="ko" xmlns="http://www.w3.org/1999/xhtml" ng-app="supplierRegist">
+<script type="text/javascript" src="js/vendor/jquery-1.11.1.min.js"></script>
 <head>
 <title>로컬푸드 재고관리시스템</title>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=1200">
 <!-- 부트스트랩 -->
 <link href="./css/bootstrap.min.css" rel="stylesheet" media="screen">
 <link rel="stylesheet" type="text/css" href="./css/css.css">
-    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.2.27/angular.min.js"></script>
-    <script src="http://54.64.220.92:8000/socket.io/socket.io.js"></script>
+    <script src="js/vendor/angular-1.2.27.min.js"></script>
+    <script src="js/local-server.js"></script>
 </head>
-<body ng-controller="productRegistController">
+<body ng-controller="supplierRegistController">
 <!-- Bootstrap core JavaScript
 ================================================== -->
 <script src="js/bootstrap.js"></script>
@@ -41,9 +41,9 @@
 
 
   // socket.io 모듈 생성
-  var app = angular.module('productRegist', []);
+  var app = angular.module('supplierRegist', []);
   app.factory('socket', function($rootScope) {
-      var socket = io .connect('http://54.64.220.92:8000');
+      var socket = io.connect();
       return {
           on: function(eventName , callback) {
               socket.on(eventName, function() {
@@ -67,13 +67,8 @@
   });
 
   // Controller
-  function productRegistController($scope, socket) {
-      // 알람 처리(공통)
-      socket.on('ResponseAlarms', function(data) {
-          //var alarms = JSON.parse(data);
-          $scope.alarms = data;
-      });
-      socket.emit('RequestAlarm');
+  function supplierRegistController($scope, socket) {
+                setupHeader($scope, socket);
 
       $scope.info = {
           id: "",
@@ -87,14 +82,29 @@
       };
 
 
-      $scope.ProductReg = function($event) {
-          socket.emit('RequestProductRegist',
-                  {
-                      supplier: $scope.supplierID,
-                      bigCategoryCode: $scope.bigCategory.array[$scope.bigCategory.index].code,
-                      middleCategoryCode: $scope.middleCategory.array[$scope.middleCategory.index].code,
-                      itemName: $scope.itemName
-                  });
+      socket.on('SupplierRegistResult', function(result) {
+          if (result == "success") {
+              alert("공급자가 등록되었습니다.");
+              window.location.href = "supplier_view.html";
+          }
+          else alert("이미 존재하는 공급자 ID입니다.");
+      });
+
+      $scope.SupplierReg = function($event) {
+          var i = $scope.info;
+          if (!i.id || !i.pw || !i.name) {
+              alert("공급자 ID, 비밀번호, 이름은 필수입니다.");
+              return;
+          }
+          if (i.pw != $scope.pwConfirm) {
+              alert("패스워드가 서로 일치하지 않습니다.");
+              return;
+          }
+          // 공급자 로그인 화면이 없으므로 비밀번호는 저장하지 않는다
+          socket.emit('RequestSupplierRegist', {
+              id: i.id, name: i.name, mobilephone: i.mobilephone, telephone: i.telephone,
+              fax: i.fax, address1: i.address1, address2: i.address2
+          });
       }
 
   }
@@ -119,7 +129,7 @@
                     <li id="menu1"><a href="#">상품관리</a>
                     <div class="arrow-up" id="arrow1" hidden></div></li>
                     <li id="menu2"><a href="#" id="menu2">공급자관리</a> <div class="arrow-up" id="arrow2" hidden></div></li>
-                    <li id="menu3"><a href="table.html" target="container">매대관리</a> <div class="arrow-up" id="arrow3" hidden></div></li>
+                    <li id="menu3"><a href="table.html">매대관리</a> <div class="arrow-up" id="arrow3" hidden></div></li>
                     </ul>
             </div>
           
@@ -127,12 +137,12 @@
          <ul class="navbar-nav navbar-right localfood-header-iconM">
             <li>  
 
-              <a href="#" id="drop2" role="button" class="dropdown-toggle" data-toggle="dropdown"><span class="glyphicon glyphicon-bell"><span class="badge pull-right localfood_badge">42</span></span></a>
+              <a href="#" id="drop2" role="button" class="dropdown-toggle" data-toggle="dropdown"><span class="glyphicon glyphicon-bell"><span class="badge pull-right localfood_badge">{{ alarms.length }}</span></span></a>
               <ul class="dropdown-menu btn-none localfood_alarm localfood_rightpop" role="menu" aria-labelledby="drop2">
                   <li class="localfood_alarm_title">
                       입고알림</li>
                   <li class="localfood_alarm_contents" ng-repeat="alarm in alarms">
-                      <span class="bold">{{ alarm.Supplier_Nm }}</span>로부터 <span class="bold">{{alarm.Item_Nm}}</span> 상품이 입고대기 중 입니다. </br> <span class="date">{{ alarm.Date_ }}</span><span class="quantity">물량 : <span class="colored">{{ alarm.Supply }}</span></span><button type="button" class="localfood_alarm_btn">확인</button>
+                      <span class="bold">{{ alarm.Supplier_Nm }}</span>로부터 <span class="bold">{{alarm.Item_Nm}}</span> 상품이 입고대기 중 입니다. </br> <span class="date">{{ alarm.Date_ }}</span><span class="quantity">물량 : <span class="colored">{{ alarm.Supply }}</span></span><button type="button" ng-click="ConfirmInput(alarm.id)" class="localfood_alarm_btn">확인</button>
                   </li>
               </ul>
 
@@ -141,8 +151,8 @@
               <a href="#" id="drop3" role="button" class="dropdown-toggle" data-toggle="dropdown"><span class="glyphicon glyphicon-user"></span></a>  
              
               <ul class="dropdown-menu btn-none localfood_rightpop" role="menu" aria-labelledby="drop3">
-				<li class="localfood_myinfo">이름 : 김성후</br>id : develup4</li>
-                <li class="localfood_myinfo localfood_btnarea">            <button type="button" class="btn btn-default inside-btn myinfo">로그아웃</button></li>
+				<li class="localfood_myinfo">이름 : {{ user.name }}</br>id : {{ user.id }}</li>
+                <li class="localfood_myinfo localfood_btnarea">            <button type="button" ng-click="Logout()" class="btn btn-default inside-btn myinfo">로그아웃</button></li>
               </ul>
               
             </li>
@@ -170,34 +180,34 @@
 <div class = "localfood_container_form">
     <form role="form">
       <div class="form-group">
-    		<input class="form-control input-lg bottom-space" id="inputID" placeholder="공급자 ID" />
+    		<input class="form-control input-lg bottom-space" id="inputID" ng-model="info.id" placeholder="공급자 ID" />
       </div>
       <div class="form-group">
-    		<input type="password" class="form-control input-lg bottom-space" id="inputPW1" placeholder="비밀번호" />
+    		<input type="password" class="form-control input-lg bottom-space" id="inputPW1" ng-model="info.pw" placeholder="비밀번호" />
       </div>
       <div class="form-group">
-    		<input type="password" class="form-control input-lg bottom-space" id="inputPW2" placeholder="비밀번호 확인" />
+    		<input type="password" class="form-control input-lg bottom-space" id="inputPW2" ng-model="pwConfirm" placeholder="비밀번호 확인" />
       </div>
       <div class="form-group">
-    		<input class="form-control input-lg bottom-space" id="inputName" placeholder="이름" />
+    		<input class="form-control input-lg bottom-space" id="inputName" ng-model="info.name" placeholder="이름" />
       </div>
       <div class="form-group">
-       		<input class="form-control input-lg bottom-space" id="inputCellphone" placeholder="휴대전화번호" />
+       		<input class="form-control input-lg bottom-space" id="inputCellphone" ng-model="info.mobilephone" placeholder="휴대전화번호" />
       </div>
       <div class="form-group">
-    		<input class="form-control input-lg bottom-space" id="inputPhone" placeholder="전화번호" />
+    		<input class="form-control input-lg bottom-space" id="inputPhone" ng-model="info.telephone" placeholder="전화번호" />
       </div>
       <div class="form-group">
-       		<input class="form-control input-lg bottom-space" id="inputFax" placeholder="팩스번호" />
+       		<input class="form-control input-lg bottom-space" id="inputFax" ng-model="info.fax" placeholder="팩스번호" />
       </div>
       <div class="form-group">
-       		<input class="form-control input-lg bottom-space" id="inputAddr1" placeholder="주소1" />
+       		<input class="form-control input-lg bottom-space" id="inputAddr1" ng-model="info.address1" placeholder="주소1" />
       </div>
       <div class="form-group">
-       		<input class="form-control input-lg bottom-space" id="inputAddr2" placeholder="주소2" />
+       		<input class="form-control input-lg bottom-space" id="inputAddr2" ng-model="info.address2" placeholder="주소2" />
       </div>
       
-      <button type="submit" class="btn btn btn-primary btn-lg btn-block localfood-btn">공급자등록</button>
+      <button type="submit" ng-click="SupplierReg($event)" class="btn btn btn-primary btn-lg btn-block localfood-btn">공급자등록</button>
     </form>
 </div>
 	

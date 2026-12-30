@@ -1,14 +1,14 @@
-<html xmlns="http://www.w3.org/1999/xhtml" ng-app="productView">
+<html lang="ko" xmlns="http://www.w3.org/1999/xhtml" ng-app="productView">
     <head>
         <title>로컬푸드 재고관리시스템</title>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="viewport" content="width=1200">
         <!-- 부트스트랩 -->
         <link href="./css/bootstrap.min.css" rel="stylesheet" media="screen">
         <link rel="stylesheet" type="text/css" href="./css/css.css">
-        <script type="text/javascript" src="http://code.jquery.com/jquery-latest.js"></script>
-        <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.2.27/angular.min.js"></script>
-        <script src="http://54.64.220.92:8000/socket.io/socket.io.js"></script>
+        <script type="text/javascript" src="js/vendor/jquery-1.11.1.min.js"></script>
+        <script src="js/vendor/angular-1.2.27.min.js"></script>
+        <script src="js/local-server.js"></script>
         <script src="js/bootstrap.js"></script>
         <script type="text/javascript">
             $(document).ready(function(){
@@ -38,7 +38,7 @@
             // socket.io 모듈 생성
             var app = angular.module('productView', []);
             app.factory('socket', function($rootScope) {
-                var socket = io .connect('http://54.64.220.92:8000');
+                var socket = io.connect();
                 return {
                     on: function(eventName , callback) {
                         socket.on(eventName, function() {
@@ -70,7 +70,7 @@
                     // 페이지 번호용
                     $scope.page = 0;
                     $scope.length = [];
-                    var count = Math.floor($scope.products.length / 5) + 1;
+                    var count = Math.ceil($scope.products.length / 5);
                     for(var i = 0; i < count; i++) {
                         $scope.length.push(i);
                     }
@@ -80,12 +80,7 @@
                 });
                 socket.emit('RequestItemsList');
 
-                // 알람 처리(공통)
-                socket.on('ResponseAlarms', function(data) {
-                    //var alarms = JSON.parse(data);
-                    $scope.alarms = data;
-                });
-                socket.emit('RequestAlarm');
+                setupHeader($scope, socket);
             }
         </script>
     </head>
@@ -112,7 +107,7 @@
                             <li id="menu1"><a href="#">상품관리</a>
                             <div class="arrow-up" id="arrow1" hidden></div></li>
                             <li id="menu2"><a href="#" id="menu2">공급자관리</a> <div class="arrow-up" id="arrow2" hidden></div></li>
-                            <li id="menu3"><a href="table.html" target="container">매대관리</a> <div class="arrow-up" id="arrow3" hidden></div></li>
+                            <li id="menu3"><a href="table.html">매대관리</a> <div class="arrow-up" id="arrow3" hidden></div></li>
                             </ul>
                     </div>
                  <ul class="navbar-nav navbar-right localfood-header-iconM">
@@ -122,16 +117,16 @@
                         <li class="localfood_alarm_title">
                         입고알림</li>
                         <li class="localfood_alarm_contents" ng-repeat="alarm in alarms">
-                            <span class="bold">{{ alarm.Supplier_Nm }}</span>로부터 <span class="bold">{{alarm.Item_Nm}}</span> 상품이 입고대기 중 입니다. </br> <span class="date">{{ alarm.Date_ }}</span><span class="quantity">물량 : <span class="colored">{{ alarm.Supply }}</span></span><button type="button" class="localfood_alarm_btn">확인</button>
+                            <span class="bold">{{ alarm.Supplier_Nm }}</span>로부터 <span class="bold">{{alarm.Item_Nm}}</span> 상품이 입고대기 중 입니다. </br> <span class="date">{{ alarm.Date_ }}</span><span class="quantity">물량 : <span class="colored">{{ alarm.Supply }}</span></span><button type="button" ng-click="ConfirmInput(alarm.id)" class="localfood_alarm_btn">확인</button>
                         </li>
                       </ul>
                     </li>
                     <li>
                       <a href="#" id="drop3" role="button" class="dropdown-toggle" data-toggle="dropdown"><span class="glyphicon glyphicon-user"></span></a>
                       <ul class="dropdown-menu btn-none localfood_rightpop" role="menu" aria-labelledby="drop3">
-                            <li class="localfood_myinfo">이름 : 김성후</br>id : develup4</li>
+                            <li class="localfood_myinfo">이름 : {{ user.name }}</br>id : {{ user.id }}</li>
                             <li class="localfood_myinfo localfood_btnarea">
-                            <button type="button" ng-click="Logout($event)"class="btn btn-default inside-btn myinfo">로그아웃</button></li>
+                            <button type="button" ng-click="Logout()" class="btn btn-default inside-btn myinfo">로그아웃</button></li>
                       </ul>
                     </li>
                   </ul>
@@ -178,24 +173,24 @@
             </thead>
             <tbody>
                 <tr ng-repeat="product in products.slice(page * 5, page * 5 + 5)">
-                    <td>{{ $index + 1 }}</td>
+                    <td>{{ page * 5 + $index + 1 }}</td>
                     <td>{{ product.Supplier_Nm }}</td>
                     <td>{{ product.Item_Cd }}</td>
                     <td>{{ product.Item_Nm }}</td>
-                    <td>{{ product.Category_Cd }}</td>
-                    <td>{{ product.Safe_Stock }}%</td>
+                    <td>{{ product.Category_Nm }}</td>
                     <td>{{ product.Fit_Stock }}%</td>
-                    <td>{{ product.Msg_Send_Chk[0] }}</td>
+                    <td>{{ product.Safe_Stock }}%</td>
+                    <td>{{ product.Alarm ? "ON" : "OFF" }}</td>
                 </tr>
             </tbody>
             </table>
             <div class = "localfood-pagination">
                 <ul class="pagination">
-                    <li class="disabled"><a href="#">&laquo;</a></li>
-                    <li ng-repeat="t in length">
-                        <a href="#" ng-click="pageChange($event, $index)">{{ $index + 1 }}<span class="sr-only">(current)</span></a>
+                    <li ng-class="{disabled: page == 0}"><a href="#" ng-click="page > 0 && pageChange($event, page - 1)">&laquo;</a></li>
+                    <li ng-repeat="t in length" ng-class="{active: $index == page}">
+                        <a href="#" ng-click="pageChange($event, $index)">{{ $index + 1 }}</a>
                     </li>
-                    <li><a href="#">&raquo;</a></li>
+                    <li ng-class="{disabled: page >= length.length - 1}"><a href="#" ng-click="page < length.length - 1 && pageChange($event, page + 1)">&raquo;</a></li>
                 </ul>
             </div>
         </div>
