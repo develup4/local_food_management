@@ -1,8 +1,8 @@
 var DBconnection = mysql.createConnection({
-        host :'112.169.121.107',
+        host :process.env.DB_HOST,
         port :3306,
-        user :'kduser',
-        password:'kd123',
+        user :process.env.DB_USER,
+        password:process.env.DB_PASSWORD,
         database :'group1'
 });
 

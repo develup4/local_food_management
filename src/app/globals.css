@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/* 원래 화면의 보라(메뉴)와 노랑(저울)을 가지와 옥수수 색으로 이어받았다 */
+@theme {
+  --color-paper: #f0f2f5;
+  --color-line: #d3d8e0;
+  --color-ink: #2a1a35;
+  --color-dim: #645a6e;
+  --color-egg: #4b2463;
+  --color-egg-deep: #371849;
+  --color-corn: #ffc531;
+  --color-leaf: #23713a;
+  --color-leaf-soft: #dcefdf;
+  --color-persimmon: #bf3b0b;
+  --color-persimmon-soft: #fde4d8;
+  --color-box: #d6ad75;
+  --color-box-deep: #b98c50;
+  --font-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", sans-serif;
+  --font-sign: "Do Hyeon", "IBM Plex Sans KR", sans-serif;
+}
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-sans); word-break: keep-all; }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-corn); outline-offset: 2px; box-shadow: 0 0 0 2px var(--color-ink); }
+  dialog::backdrop { background: rgb(42 26 53 / .55); }
+}
+@layer components {
+  .field { @apply block w-full rounded border border-line bg-white px-3 py-2.5 text-base; }
+  .btn, .btn-main, .btn-line, .btn-danger { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded px-4 font-semibold whitespace-nowrap disabled:opacity-45; }
+  .btn-main { @apply bg-egg text-white hover:bg-egg-deep; }
+  .btn-line { @apply border border-line bg-white hover:border-egg; }
+  .btn-danger { @apply text-persimmon hover:bg-persimmon-soft; }
+  .title { font-family: var(--font-sign); @apply text-3xl leading-tight sm:text-4xl; }
+  .subtitle { font-family: var(--font-sign); @apply text-xl; }
+  .panel { @apply border border-line bg-white; }
+}
+.crop { transition: opacity .35s, transform .35s; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

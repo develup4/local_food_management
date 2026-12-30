@@ -17,7 +17,9 @@
 <img width="990" alt="image" src="https://user-images.githubusercontent.com/8960704/223733286-72ad15a3-8654-42e6-be16-7ab8dccc3363.png">
 
 ## 이용 방법
-2023년 1월 1일부로 **서비스가 종료**되었습니다. 프로젝트에 대해 궁금하다면 아래 스크린샷을 확인하십시오.
+https://develup4.github.io/local_food_management/ 에서 바로 사용할 수 있습니다. 데모 계정은 `demo` / `1234` 입니다.
+
+예전 서버로 운영하던 서비스는 2023년 1월 1일부로 종료되었습니다. 그때의 코드는 `legacy/`에 있고, 화면은 [이전 버전](https://develup4.github.io/local_food_management/v1/)에서 볼 수 있습니다.
 
 ## 스크린샷
 ### 회원가입
@@ -36,14 +38,29 @@
 <img width="939" alt="image" src="https://user-images.githubusercontent.com/8960704/223733441-579e6d52-81fd-4fa5-aadb-3f46dc48a16c.png">
 
 ## 기술 스택
-- Javascript
-- Angular.js
-- Bootstrap
-- jQuery
-- Node.js
-- Express
-- Websocket
-- MySQL
+- Next.js(정적 내보내기), React, TypeScript, Tailwind CSS
+- SQLite: [sql.js](https://github.com/sql-js/sql.js)(WASM)로 브라우저 안에서 실행하고 IndexedDB에 저장
+- dnd-kit(드래그 앤 드롭)
+
+이전 버전: AngularJS, Bootstrap, jQuery, Node.js, Express, WebSocket, MySQL
+
+## 구조
+서버가 없습니다. 데이터는 접속한 브라우저에만 저장되고 기기 사이에 공유되지 않습니다.
+
+| 파일 | 역할 |
+| --- | --- |
+| `src/lib/schema.ts` | 테이블 정의와 예시 데이터 |
+| `src/lib/db.ts` | SQLite 열기, 트랜잭션, 저장, 탭 사이 동기화 |
+| `src/lib/queries.ts` | 읽기 |
+| `src/lib/actions.ts` | 쓰기와 검증. 서버를 붙인다면 이 파일을 서버 액션으로 옮긴다 |
+
+## 개발
+```sh
+npm install
+npm run dev    # http://localhost:3000/local_food_management/
+npm run build  # out/ 에 정적 파일 생성
+```
+`out/`의 내용을 `gh-pages` 브랜치에 올리면 배포됩니다(`v1/`, `frontend/`, `.nojekyll`은 남겨 둡니다).
 
 ## License
 GPL license
